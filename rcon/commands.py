@@ -4,7 +4,7 @@ import threading
 import time
 from contextlib import contextmanager, nullcontext
 from functools import wraps
-from typing import Generator, Literal, Sequence, Any, List
+from typing import Generator, Optional, Sequence, Any, List
 
 from rcon.connection import HLLCommandError, HLLConnection, Handle, Response
 from rcon.game import get_game_profile
@@ -746,8 +746,12 @@ class HLLVServerCtl(ServerCtl):
     def remove_game_layout(self, map_name: str):
         self.exchange("RemoveSectorLayout", 2, {"MapId": map_name})
 
-    def get_game_layout(self):
-        return self.exchange("GetSectorLayout", 2).content_dict
+    def get_game_layouts(self):
+        return self.exchange("GetSectorLayout", 2).content_dict["entries"]
+    
+    def get_game_layout(self, map_name: str) -> Optional[list[int]]: 
+        layouts = self.exchange("GetSectorLayout", 2).content_dict["entries"]
+        return next(iter([l["sectors"] for l in layouts if l["mapId"] == map_name]), None)
 
 
 if __name__ == "__main__":
